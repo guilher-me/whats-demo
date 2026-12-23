@@ -3,6 +3,7 @@ import { formatPhoneTime } from './phone-time';
 import { commercePreview } from '../../core/commerce';
 import {
   hasVariableReferences,
+  captureMenuReply,
   isCustomerText,
   previousVariables,
   resolveVariableMessage,
@@ -80,11 +81,15 @@ function exampleReply(
     variables.set(variablePath('location', step.id, 'address'), attachment.address ?? '');
   }
   if (step.type !== 'business' || !step.interactive) return { reply: '' };
+  if (step.interactive.autoReplyText !== undefined) {
+    const reply = step.interactive.autoReplyText.trim();
+    if (variables && reply) captureMenuReply(variables, step.id, reply);
+    return { reply };
+  }
   const selected = automaticOption(step.interactive);
   const isReply = selected && (step.interactive.kind === 'list' || isReplyButton(selected));
   if (variables && selected && isReply) {
-    variables.set(variablePath('choice', step.id, 'title'), selected.title);
-    variables.set(variablePath('choice', step.id, 'id'), selected.id);
+    captureMenuReply(variables, step.id, selected.title, selected);
   }
   return { reply: selected && isReply ? selected.title : '', selection: selected?.id };
 }

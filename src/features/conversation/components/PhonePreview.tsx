@@ -122,7 +122,14 @@ export function PhonePreview({
           followText={p.automatic}
           onChange={p.setDraft}
           onSend={onSend ?? p.send}
-          disabled={!!attach || !!commerce || composerDisabled || p.automatic || p.paused}
+          disabled={
+            !!attach ||
+            !!commerce ||
+            composerDisabled ||
+            p.automatic ||
+            p.paused ||
+            (!!p.interaction.pendingId && !p.interaction.acceptsText)
+          }
           attachmentDisabled={composerDisabled || p.automatic || p.paused}
           onAttach={
             attach

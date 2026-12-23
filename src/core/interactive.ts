@@ -1,5 +1,5 @@
 import { t } from '../i18n';
-import { buttonRulesError, buttonShapeError } from './message-buttons';
+import { buttonRulesError, buttonShapeError, isReplyButton } from './message-buttons';
 import type { ReplyButtonsMessage } from './types';
 import type { BusinessInteractive, MessageOption, MessageStep } from './types';
 
@@ -31,15 +31,29 @@ export function messageOptions(message: BusinessInteractive): MessageOption[] {
   return message.kind === 'buttons' ? message.buttons : message.sections.flatMap((s) => s.rows);
 }
 
+export const MAX_CHAT_TEXT_LENGTH = 2000;
+
+export const hasReplyOptions = (message: BusinessInteractive) =>
+  message.kind === 'list' || message.buttons.some(isReplyButton);
+
+export const allowsFreeText = (message: BusinessInteractive) =>
+  message.allowFreeText === true && hasReplyOptions(message);
+
+export const automaticTextError = (message: BusinessInteractive) =>
+  message.autoReplyText !== undefined && !message.autoReplyText.trim()
+    ? t('errors.autoReplyTextRequired')
+    : '';
+
 export function createInteractive(kind: BusinessInteractive['kind']): BusinessInteractive {
   const options = [
     { id: 'option-1', title: t('seed.appointment') },
     { id: 'option-2', title: t('seed.agent') },
   ];
   return kind === 'buttons'
-    ? { kind, buttons: options }
+    ? { kind, buttons: options, allowFreeText: true }
     : {
         kind,
+        allowFreeText: true,
         button: t('seed.viewOptions'),
         sections: [{ title: t('seed.service'), rows: options }],
       };
@@ -115,6 +129,18 @@ export function interactiveError(input: unknown, { allowDrafts = false } = {}): 
     (typeof input.autoReplyId !== 'string' || (input.autoReplyId && !ids.has(input.autoReplyId)))
   )
     return t('errors.autoReply');
+  if (input.allowFreeText !== undefined && typeof input.allowFreeText !== 'boolean')
+    return t('errors.replyMode');
+  const message = input as unknown as BusinessInteractive;
+  if (input.allowFreeText === true && !hasReplyOptions(message)) return t('errors.replyMode');
+  if (
+    input.autoReplyText !== undefined &&
+    (typeof input.autoReplyText !== 'string' ||
+      input.autoReplyText.length > MAX_CHAT_TEXT_LENGTH ||
+      !allowsFreeText(message) ||
+      !!input.autoReplyId)
+  )
+    return t('errors.autoReplyText');
   return !allowDrafts && input.kind === 'buttons'
     ? buttonRulesError(input as unknown as ReplyButtonsMessage)
     : '';

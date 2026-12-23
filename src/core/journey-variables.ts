@@ -1,6 +1,6 @@
-import { isReplyButton } from './message-buttons';
+import { allowsFreeText, hasReplyOptions } from './interactive';
 import { parseMessageFormatting, type MessageSegment } from './message-formatting';
-import type { FlowComponent, Project, Step } from './types';
+import type { FlowComponent, MessageOption, Project, Step } from './types';
 import { t } from '../i18n';
 
 const simpleSegment = /^[A-Za-z0-9_-]+$/;
@@ -52,6 +52,19 @@ function references(text: string): Reference[] {
 }
 
 export type VariableValues = Map<string, string>;
+
+export function captureMenuReply(
+  values: VariableValues,
+  stepId: string,
+  text: string,
+  option?: MessageOption,
+) {
+  values.set(variablePath('chat', stepId, 'text'), text);
+  if (option) {
+    values.set(variablePath('choice', stepId, 'title'), option.title);
+    values.set(variablePath('choice', stepId, 'id'), option.id);
+  }
+}
 export interface VariableOption {
   path: string;
   group: string;
@@ -132,13 +145,11 @@ export function variableOptions(step: Step): VariableOption[] {
       option('location', 'address', t('variables.locationAddress'), true),
     ];
   if (isCustomerText(step)) return [option('chat', 'text', t('variables.chatText'))];
-  if (
-    step.type === 'business' &&
-    (step.interactive?.kind === 'list' || step.interactive?.buttons.some(isReplyButton))
-  )
+  if (step.type === 'business' && step.interactive && hasReplyOptions(step.interactive))
     return [
-      option('choice', 'title', t('variables.choiceTitle')),
-      option('choice', 'id', t('variables.choiceId')),
+      option('chat', 'text', t('variables.chatText')),
+      option('choice', 'title', t('variables.choiceTitle'), allowsFreeText(step.interactive)),
+      option('choice', 'id', t('variables.choiceId'), allowsFreeText(step.interactive)),
     ];
   return [];
 }
