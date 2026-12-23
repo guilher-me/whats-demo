@@ -49,16 +49,20 @@ export function useCursor(phone: RefObject<HTMLDivElement | null>, wait: typeof 
     signal: AbortSignal,
     update: (value: string) => void,
     date = false,
+    canContinue = () => true,
   ) => {
     await touch(element, signal, () => element?.focus());
+    if (!canContinue()) return;
     update('');
     if (date) {
       await wait(250, signal);
+      if (!canContinue()) return;
       update(text);
     } else {
       let value = '';
       for (const char of text) {
         await wait(75, signal);
+        if (!canContinue()) return;
         value += char;
         update(value);
       }

@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { useT } from '../../../i18n';
 import { MicrophoneIcon, SendIcon } from '../../../components/icons/WhatsAppIcons';
 import { ComposerField } from './ComposerField';
+import { MAX_CHAT_TEXT_LENGTH } from '../../../core/interactive';
 export function MessageComposer({
   value,
   onChange,
@@ -42,7 +43,7 @@ export function MessageComposer({
           data-composer-input
           aria-label={t('phone.message')}
           placeholder={t('phone.message')}
-          maxLength={2000}
+          maxLength={MAX_CHAT_TEXT_LENGTH}
           autoComplete="off"
           disabled={disabled}
           value={value}

@@ -3,6 +3,7 @@ import { createInteractive, interactiveError } from '../src/core/interactive';
 import { validateProject } from '../src/core/engine';
 import { normalizeProject } from '../src/core/project';
 import { encode, decode } from '../src/core/codec';
+import { journeyDiagnostics } from '../src/features/flows/diagnostics';
 import legacy from './fixtures/v1-project.json';
 describe('mensagens interativas', () => {
   it('valida os limites de botões, títulos e identificadores', () => {
@@ -62,4 +63,37 @@ describe('mensagens interativas', () => {
       contact: { name: legacy.contact.name, verified: legacy.contact.verified },
     });
   });
+  it.each(['buttons', 'list'] as const)(
+    'valida e compartilha respostas flexíveis de %s',
+    async (kind) => {
+      const menu = createInteractive(kind);
+      expect(menu.allowFreeText).toBe(true);
+      expect(interactiveError({ ...menu, autoReplyText: 'Olá' })).toBe('');
+      expect(interactiveError({ ...menu, autoReplyText: 'Olá', allowFreeText: false })).not.toBe(
+        '',
+      );
+      expect(interactiveError({ ...menu, autoReplyText: 'Olá', autoReplyId: 'option-1' })).not.toBe(
+        '',
+      );
+      expect(interactiveError({ ...menu, autoReplyText: 1 })).not.toBe('');
+      expect(interactiveError({ ...menu, autoReplyText: 'x'.repeat(2001) })).not.toBe('');
+      const project = normalizeProject(legacy);
+      project.steps = [
+        {
+          id: 'menu',
+          type: 'business',
+          text: 'Escolha',
+          delay: 0,
+          interactive: { ...menu, autoReplyText: '' },
+        },
+      ];
+      expect(() => validateProject(project)).not.toThrow();
+      expect(journeyDiagnostics(project)).toMatchObject([
+        { kind: 'automatic', path: 'steps[0].interactive.autoReplyText' },
+      ]);
+      if (project.steps[0].type !== 'business') throw new Error('fixture');
+      project.steps[0].interactive!.autoReplyText = 'Olá';
+      expect(normalizeProject(await decode(await encode(project)))).toEqual(project);
+    },
+  );
 });

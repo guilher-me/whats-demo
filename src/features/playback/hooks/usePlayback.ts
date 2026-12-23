@@ -19,7 +19,7 @@ import { useFlowSession } from '../../flows/hooks/useFlowSession';
 import { useCursor } from './useCursor';
 import { useMessageInteraction } from './useMessageInteraction';
 import { animateMessage } from '../animateMessage';
-import { messageOptions } from '../../../core/interactive';
+import { allowsFreeText, automaticTextError, messageOptions } from '../../../core/interactive';
 import { usePlaybackSpeed } from './usePlaybackSpeed';
 import { PlaybackClock } from '../playbackClock';
 import { flowReadingText } from '../../flows/reading';
@@ -29,6 +29,7 @@ import { useAttachmentPlayback } from './useAttachmentPlayback';
 import { autoCart, offerMessage, offerOf, pixMessage, subtotal } from '../../../core/commerce';
 import {
   isCustomerText,
+  captureMenuReply,
   resolveVariableMessage,
   variablePath,
   type VariableValues,
@@ -120,10 +121,10 @@ export function usePlayback(phone: RefObject<HTMLDivElement | null>, persistSpee
     if (isResponse) {
       const step = sourceStep.current;
       if (step?.type === 'business' && step.interactive) {
-        variables.current.set(variablePath('choice', step.id, 'title'), option.title);
-        variables.current.set(variablePath('choice', step.id, 'id'), option.id);
+        captureMenuReply(variables.current, step.id, option.title, option);
       }
       append(option.title, 'user');
+      setDraft('');
     }
     setMessages((current) =>
       current.map((message) =>
@@ -193,10 +194,14 @@ export function usePlayback(phone: RefObject<HTMLDivElement | null>, persistSpee
       commerce.current.current
     )
       return;
+    const menuResponse = interaction.isWaiting();
+    if (menuResponse && !interaction.acceptText()) return;
     append(text, 'user');
     setDraft('');
     const done = waitingUser.current;
     const step = sourceStep.current;
+    if (menuResponse && step?.type === 'business')
+      captureMenuReply(variables.current, step.id, text);
     if (done && step && isCustomerText(step))
       variables.current.set(variablePath('chat', step.id, 'text'), text);
     waitingUser.current = null;
@@ -393,6 +398,13 @@ export function usePlayback(phone: RefObject<HTMLDivElement | null>, persistSpee
     try {
       const validated = validateProject(project);
       const { steps, catalog = [] } = clone(validated);
+      if (automatic) {
+        for (const step of steps) {
+          if (step.type !== 'business' || !step.interactive) continue;
+          const error = automaticTextError(step.interactive);
+          if (error) throw new Error(error);
+        }
+      }
       const offers = new Map<string, ChatMessage>();
       const orders = new Map<string, OrderLine[]>();
       const target = (selector: string) =>
@@ -609,7 +621,11 @@ export function usePlayback(phone: RefObject<HTMLDivElement | null>, persistSpee
             messageId = message.id;
             if (interactive) {
               answered = interaction.wait(messageId, interactive, signal);
-              setStatus('playback.chooseOption');
+              setStatus(
+                allowsFreeText(interactive)
+                  ? 'playback.chooseOptionOrText'
+                  : 'playback.chooseOption',
+              );
             }
             if (offer) offers.set(step.id, message);
             if (payment && commerceContent?.kind === 'pix')
@@ -647,20 +663,39 @@ export function usePlayback(phone: RefObject<HTMLDivElement | null>, persistSpee
             await clock.current?.checkpoint();
           }
           if (interactive && answered) {
-            if (automatic && interaction.isPending(messageId))
-              await animateMessage({
-                id: messageId,
-                message: interactive,
-                phone,
-                signal,
-                touch: cursor.touch,
-                read: cursor.read,
-                open: interaction.open,
-                reply: interaction.reply,
-                select: interaction.select,
-                confirm: interaction.confirm,
-                isPending: interaction.isPending,
-              });
+            if (automatic && interaction.isPending(messageId)) {
+              const text = interactive.autoReplyText;
+              if (text !== undefined) {
+                const pending = () => interaction.isPending(messageId);
+                await cursor.type(
+                  target('[data-composer-input]'),
+                  text.trim(),
+                  signal,
+                  (value) => {
+                    if (pending()) setDraft(value);
+                  },
+                  false,
+                  pending,
+                );
+                if (pending())
+                  await cursor.touch(target('[data-send]'), signal, () => {
+                    if (pending()) send();
+                  });
+              } else
+                await animateMessage({
+                  id: messageId,
+                  message: interactive,
+                  phone,
+                  signal,
+                  touch: cursor.touch,
+                  read: cursor.read,
+                  open: interaction.open,
+                  reply: interaction.reply,
+                  select: interaction.select,
+                  confirm: interaction.confirm,
+                  isPending: interaction.isPending,
+                });
+            }
             await answered;
             await clock.current?.checkpoint();
           }

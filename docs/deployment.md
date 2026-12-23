@@ -14,14 +14,14 @@ CI checks formatting, types, tests and the portable build. Pull requests build w
 
 ## Environments
 
-| Workflow        | Source        | Trigger                                                     | Site path                  |
-| --------------- | ------------- | ----------------------------------------------------------- | -------------------------- |
-| **Production**  | `main`        | Push to `main`; manual retry is also available.             | `/whats-demo/`             |
-| **Development** | `development` | Manual **Run workflow** from the workflow's `main` version. | `/whats-demo/development/` |
+| Workflow        | Source        | Trigger                                                | Site path                  |
+| --------------- | ------------- | ------------------------------------------------------ | -------------------------- |
+| **Production**  | `main`        | Push to `main`; manual retry is also available.        | `/whats-demo/`             |
+| **Development** | `development` | Push to `development`; manual retry is also available. | `/whats-demo/development/` |
 
-Deployment workflows always run from `main`; the development workflow explicitly checks out `development` for its build. It does not publish an arbitrary feature branch. A development merge runs CI but does not automatically update the development site.
+Each deployment workflow runs from the corresponding source branch. A merge into `development` triggers CI and the Development workflow. The deployment builds and validates the development source, then updates the development site. Production deployment runs on pushes to `main`.
 
-Each deployment validates its source before publishing. If the source branch advances while it builds, the outdated result is skipped; rerun the manual development workflow to publish the new revision.
+Each deployment validates its source before publishing. If the source branch advances while it builds, the outdated result is skipped and the next push's workflow publishes the new revision. For a manual retry, select the corresponding source branch in **Run workflow**.
 
 The expected URLs for this repository are:
 
@@ -42,7 +42,7 @@ Publishing is serialized per environment. The final Pages job uses one shared co
 
 Every environment includes `index.html`, `whats-demo.html` (with `whatsapp-fake-flows.html` retained as a hosted alias for existing links), the static `share.mjs` generator, the project schema, the AI guides, `CHANGELOG.md` and `version.json`. The version manifest identifies the app version from `package.json`. `deployment.json` identifies its environment and source commit. The single-file app can still be downloaded and opened independently.
 
-The snapshot is pushed before the Pages deployment. If the deployment fails, the previous live site remains; retry the workflow to compose and publish the stored pair. Snapshots are retained in Git rather than relying on expiring Actions artifacts.
+The snapshot is pushed before the Pages deployment. If the deployment fails, the previous live site remains. Retry the failed deployment job to compose and publish the stored pair. Each run attempt uses a distinct Pages artifact name and waits for its metadata before deployment. Snapshots are retained in Git rather than relying on expiring Actions artifacts.
 
 ## Prepare a release
 
@@ -59,7 +59,7 @@ The workflows alone cannot enforce pull requests or enable GitHub Pages settings
 1. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
 2. A `development` branch, initially based on `main`.
 3. Branch protection for **both `main` and `development`**: require pull requests, require **Validate project** and **PR branch policy**, block force pushes and deletion, and apply the rules to administrators. The number of human approvals can reflect the team's size; the routing and CI checks are separate from review approval.
-4. The **github-pages** environment's deployment-branch rule must allow `main`. Both deployment workflows execute from that branch, even when building development. Do not require the source `development` branch here.
+4. The **github-pages** environment's selected deployment branches must include `main` and `development`. Each deployment workflow validates its source branch before building, and both branches require pull request protection.
 
 For the initial bootstrap, merge the workflow/policy files into `development` and then `main` through PRs before making the newly introduced check required. The protected branch must contain the policy script before the metadata check can execute it. Once installed, enable both required checks for normal changes.
 

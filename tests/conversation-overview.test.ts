@@ -61,3 +61,32 @@ it('tolera rascunhos inválidos e interrompe ciclos sem duplicar respostas', () 
   step.flow.screens = [];
   expect(flowOverviewReply(step)).toBe('Dados enviados');
 });
+
+it.each(['buttons', 'list'] as const)(
+  'exibe texto livre de %s e resolve a resposta nas variáveis',
+  (kind) => {
+    const project = createDefaultProject();
+    project.steps = [
+      {
+        id: 'menu',
+        type: 'business',
+        text: 'Escolha',
+        delay: 0,
+        interactive: { ...createInteractive(kind), autoReplyText: '  Preciso de ajuda  ' },
+      },
+      {
+        id: 'reply',
+        type: 'business',
+        text: '{{chat.menu.text}} ({{choice.menu.id ?? "texto"}})',
+        delay: 0,
+      },
+    ];
+    const messages = conversationOverviewMessages(project);
+    expect(messages[0].selection).toBeUndefined();
+    expect(messages.map((m) => m.text)).toEqual([
+      'Escolha',
+      'Preciso de ajuda',
+      'Preciso de ajuda (texto)',
+    ]);
+  },
+);

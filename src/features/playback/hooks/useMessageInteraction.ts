@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { deferred } from '../../../core/async';
 import { isReplyButton } from '../../../core/message-buttons';
-import { messageOptions } from '../../../core/interactive';
+import { allowsFreeText, messageOptions } from '../../../core/interactive';
 import type { BusinessInteractive, ListMessage, MessageOption } from '../../../core/types';
 interface Pending {
   id: string;
@@ -11,7 +11,7 @@ interface Pending {
   signal: AbortSignal;
 }
 
-/** One explicit reply per scripted message; typing into the composer cannot consume it. */
+/** A menu completes once its permitted reply or action has been received. */
 export function useMessageInteraction(
   onReply: (messageId: string, option: MessageOption, isResponse: boolean) => void,
 ) {
@@ -33,6 +33,10 @@ export function useMessageInteraction(
     setPendingId(id);
     return response.promise;
   };
+  const finish = (current: Pending) => {
+    reset();
+    current.finish();
+  };
   const reply = (id: string, optionId: string) => {
     const current = pending.current;
     if (!current || current.id !== id || current.signal.aborted) return;
@@ -45,12 +49,13 @@ export function useMessageInteraction(
       current.message.buttons.some(isReplyButton)
     )
       return;
-    pending.current = null;
-    setPendingId(null);
-    setList(null);
-    setSelection('');
-    selectionRef.current = '';
-    current.finish();
+    finish(current);
+  };
+  const acceptText = () => {
+    const current = pending.current;
+    if (!current || current.signal.aborted || !allowsFreeText(current.message)) return false;
+    finish(current);
+    return true;
   };
   const open = (id: string) => {
     const current = pending.current;
@@ -75,7 +80,10 @@ export function useMessageInteraction(
     list,
     selection,
     wait,
+    isWaiting: () => pending.current !== null,
+    acceptsText: pending.current ? allowsFreeText(pending.current.message) : false,
     isPending: (id: string) => pending.current?.id === id,
+    acceptText,
     reply,
     open,
     select,

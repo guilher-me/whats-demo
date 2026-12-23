@@ -28,7 +28,7 @@ export function ReplyButtons({
   useEffect(() => {
     setExpanded(false);
     setActionId(null);
-  }, [groupId]);
+  }, [groupId, disabled]);
   const container = () => ref.current?.closest<HTMLElement>('.phone') ?? null;
   const choose = (button: MessageButton) => {
     setExpanded(false);

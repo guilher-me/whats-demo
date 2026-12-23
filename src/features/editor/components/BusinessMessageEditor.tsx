@@ -3,7 +3,15 @@ import { createMedia, isAttachmentKind } from '../../../core/attachments';
 import { buttonLabel, isReplyButton } from '../../../core/message-buttons';
 import { useT } from '../../../i18n';
 import type { BusinessInteractive, CartItem, MessageStep, Project } from '../../../core/types';
-import { createInteractive, businessMessageError, messageOptions } from '../../../core/interactive';
+import {
+  allowsFreeText,
+  automaticTextError,
+  createInteractive,
+  businessMessageError,
+  hasReplyOptions,
+  MAX_CHAT_TEXT_LENGTH,
+  messageOptions,
+} from '../../../core/interactive';
 import { TextField, FieldError } from '../../../components/ui/Field';
 import { MessageTextEditor, type VariableScope } from './MessageTextEditor';
 import { SelectField } from '../../../components/ui/SelectField';
@@ -34,6 +42,8 @@ export function BusinessMessageEditor({
   const value = step.interactive;
   const error = businessMessageError(step);
   const update = (next: BusinessInteractive) => {
+    if (!hasReplyOptions(next))
+      next = { ...next, allowFreeText: undefined, autoReplyText: undefined };
     if (
       next.autoReplyId &&
       !messageOptions(next).some(
@@ -105,6 +115,23 @@ export function BusinessMessageEditor({
           ) : (
             <ListMessageEditor value={value} onChange={update} />
           )}
+          {hasReplyOptions(value) && (
+            <SelectField
+              label={t('editor.allowedReplies')}
+              value={allowsFreeText(value) ? 'flexible' : 'options'}
+              options={[
+                { value: 'options', label: t('editor.optionsOnly') },
+                { value: 'flexible', label: t('editor.optionsOrText') },
+              ]}
+              onValueChange={(mode) =>
+                update({
+                  ...value,
+                  allowFreeText: mode === 'flexible',
+                  autoReplyText: mode === 'flexible' ? value.autoReplyText : undefined,
+                })
+              }
+            />
+          )}
           <FormSection title={t('editor.advanced')}>
             <TextField
               label={t('editor.header')}
@@ -120,10 +147,22 @@ export function BusinessMessageEditor({
             />
             <SelectField
               label={t('editor.autoReply')}
-              value={value.autoReplyId ?? ''}
-              onValueChange={(autoReplyId) => update({ ...value, autoReplyId })}
+              value={
+                value.autoReplyText !== undefined
+                  ? 'text'
+                  : value.autoReplyId
+                    ? `option:${value.autoReplyId}`
+                    : 'first'
+              }
+              onValueChange={(reply) =>
+                update({
+                  ...value,
+                  autoReplyId: reply.startsWith('option:') ? reply.slice(7) : undefined,
+                  autoReplyText: reply === 'text' ? (value.autoReplyText ?? '') : undefined,
+                })
+              }
               options={[
-                { value: '', label: t('editor.firstOption') },
+                { value: 'first', label: t('editor.firstOption') },
                 ...messageOptions(value)
                   .filter(
                     (option) =>
@@ -132,11 +171,25 @@ export function BusinessMessageEditor({
                       isReplyButton(option),
                   )
                   .map((option) => ({
-                    value: option.id,
+                    value: `option:${option.id}`,
                     label: buttonLabel(option) || t('common.untitled'),
                   })),
+                ...(allowsFreeText(value)
+                  ? [{ value: 'text', label: t('editor.typeFreeText') }]
+                  : []),
               ]}
             />
+            {value.autoReplyText !== undefined && (
+              <>
+                <TextField
+                  label={t('editor.autoReplyText')}
+                  maxLength={MAX_CHAT_TEXT_LENGTH}
+                  value={value.autoReplyText}
+                  onChange={(event) => update({ ...value, autoReplyText: event.target.value })}
+                />
+                <FieldError>{automaticTextError(value)}</FieldError>
+              </>
+            )}
           </FormSection>
           <FieldError>{error}</FieldError>
         </>

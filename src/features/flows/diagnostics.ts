@@ -1,5 +1,6 @@
 import { validateFlowJson } from 'flowso/validator';
 import { SUPPORTED_COMPONENTS } from '../../core/engine';
+import { automaticTextError } from '../../core/interactive';
 import { variableIssues } from '../../core/journey-variables';
 import { normalizeProject } from '../../core/project';
 import type { FlowComponent, FlowStep, Project } from '../../core/types';
@@ -108,9 +109,20 @@ export function flowDiagnostics(step: FlowStep, root = ''): JourneyDiagnostic[] 
 
 export function journeyDiagnostics(project: Project): JourneyDiagnostic[] {
   return [
-    ...project.steps.flatMap((step, index) =>
-      step.type === 'flow' ? flowDiagnostics(step, `steps[${index}]`) : [],
-    ),
+    ...project.steps.flatMap((step, index): JourneyDiagnostic[] => {
+      if (step.type === 'flow') return flowDiagnostics(step, `steps[${index}]`);
+      const message = step.interactive && automaticTextError(step.interactive);
+      return message
+        ? [
+            {
+              kind: 'automatic',
+              severity: 'warning',
+              path: `steps[${index}].interactive.autoReplyText`,
+              message,
+            },
+          ]
+        : [];
+    }),
     ...variableIssues(project),
   ];
 }

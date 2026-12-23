@@ -62,6 +62,7 @@ describe('journey variables', () => {
     const examples = previousVariablesWithExamples(draft, 4);
     expect(Object.fromEntries(examples.map(({ path, example }) => [path, example]))).toEqual({
       'chat.name.text': 'Alex',
+      'chat.reply.text': 'Retirada',
       'choice.reply.title': 'Retirada',
       'choice.reply.id': 'pickup',
       'flow.N-form.FORM_SCREEN.name': 'Lia',
