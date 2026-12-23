@@ -9,7 +9,7 @@
 | Lista   | Seções, títulos e descrições; até 10 opções no total                    | Convite que abre a lista no celular |
 | Flow    | Definição JSON e respostas automáticas                                  | Formulário com navegação            |
 
-Respostas rápidas e listas aguardam uma escolha e geram um balão do cliente. Botões de ação abrem uma demonstração dentro do celular, sem abrir sites, iniciar chamadas ou alterar a área de transferência. Continuar confirma uma ação; mensagens que também contêm respostas rápidas continuam aguardando uma resposta rápida. No automático, a escolha configurada é usada; por padrão, a primeira resposta rápida tem prioridade sobre ações. O roteiro é linear, sem ramificações por resposta.
+Respostas rápidas e listas aguardam uma escolha ou, com texto livre permitido, uma mensagem digitada no chat. Cada menu gera um balão de resposta do cliente e avança o roteiro linear. Novos menus permitem ambas as formas de resposta. Menus salvos sem a configuração usam somente as opções. No automático, o editor permite escolher a primeira opção, uma opção específica ou digitar um texto configurado. Botões de ação abrem uma demonstração dentro do celular, sem abrir sites, iniciar chamadas ou alterar a área de transferência. Continuar confirma uma ação. Mensagens que também contêm respostas rápidas aguardam uma resposta rápida ou texto permitido.
 
 O simulador usa cabeçalho de texto e rodapé de até 60 caracteres e corpo de até 1024 caracteres nas mensagens interativas. Há também formatos simulados de imagem, documento, localização, voz do Cliente, catálogo, carrinho e Pix. O [guia de automação](automation.md#project-contract) descreve os respectivos campos do projeto.
 

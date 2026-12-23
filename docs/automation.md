@@ -56,7 +56,7 @@ Every step has a unique string `id`, `type`, `text` and a numeric `delay` betwee
 - `type: 'business'`: company message; optional `typing` boolean defaults to true. Plain text omits `interactive`, `media` and `commerce`. Use `typing: false` for a silent wait. For business and Flow steps, optional `typingMs` separates the initial delay from the typing interval, in milliseconds.
 - `type: 'flow'`: a Flow invitation; additionally requires `label`, `flow`, `answers` and optionally `completion` and `typing`.
 
-The sequence is linear. Reply buttons and lists wait for a choice and append that choice as a user response; they do not branch to different steps. Do not add a separate user step just to repeat the selected option.
+The sequence is linear. Reply buttons and lists wait for a choice or a permitted free-text reply and append it as a user response before advancing to the next scripted step. The menu step itself supplies the customer's response.
 
 ## Simulated attachments
 
@@ -91,7 +91,7 @@ Automatic playback sends the configured attachment. Manual playback lists matchi
 }
 ```
 
-For a default interactive quick-reply message, use 1–3 buttons. Each title must be nonempty, distinct and at most 20 characters; each ID must be unique within the message and at most 256 characters. Optional header and footer accept up to 60 characters. Interactive body text must be nonempty and at most 1024 characters in this simulator. If `autoReplyId` is omitted or empty, automatic mode chooses the first eligible option. See [typed message buttons](#typed-message-buttons) for template and action limits.
+For a default interactive quick-reply message, use 1–3 buttons. Each title must be nonempty, distinct and at most 20 characters; each ID must be unique within the message and at most 256 characters. Optional header and footer accept up to 60 characters. Interactive body text must be nonempty and at most 1024 characters in this simulator. When both `autoReplyText` and a specific `autoReplyId` are absent, automatic mode chooses the first eligible option. See [typed message buttons](#typed-message-buttons) for template and action limits.
 
 ## Lists
 
@@ -120,18 +120,35 @@ For a default interactive quick-reply message, use 1–3 buttons. Each title mus
 
 Use 1–10 sections and at most 10 rows across all sections combined. Each section needs at least one row. Section titles accept 24 characters and are required when there is more than one section. Row titles accept 24 characters, descriptions 72 and IDs 200. IDs must be unique across the whole list. The invitation button is nonempty and accepts 20 characters. Header, footer and body limits match reply messages.
 
+## Flexible menu replies
+
+Both reply-button messages and lists accept optional `interactive.allowFreeText: true`. In manual playback the customer can choose an option or send a message in the chat composer. Omitted or false values require a menu option, as in existing v1 links. New menus created in the editor enable free text by default.
+
+Set `interactive.autoReplyText` to a message of up to 2000 characters to animate typing and sending it during automatic playback. This requires `allowFreeText: true`; omit `autoReplyId` or leave it empty. For example, in a quick-reply menu:
+
+```json
+{
+  "kind": "buttons",
+  "buttons": [{ "id": "schedule", "title": "Agendar consulta" }],
+  "allowFreeText": true,
+  "autoReplyText": "Vocês atendem aos sábados?"
+}
+```
+
+To automate a selection, omit `autoReplyText` and use `autoReplyId` or the first eligible option. An empty `autoReplyText` yields an automatic diagnostic and leaves manual playback available. Menus with only action buttons use action confirmation.
+
 ## Automatic variables
 
 Use earlier customer inputs in business message bodies, business image captions and Flow invitation text. The editor suggests paths after typing `{{` or selecting **Insert variable**. Use stable step IDs. Each Flow path includes its step ID, screen ID and field name.
 
 | Reference                                                     | Result                                                |
 | ------------------------------------------------------------- | ----------------------------------------------------- |
-| `{{chat.ask_name.text}}`                                      | The sent customer text                                |
+| `{{chat.ask_name.text}}` or `{{chat.menu.text}}`              | The sent customer text or selected menu option title  |
 | `{{choice.delivery.title}}` or `{{choice.delivery.id}}`       | The confirmed quick reply or list item                |
 | `{{flow.registration.FORM_SCREEN.name}}`                      | The value from a visible field on the completed route |
 | `{{location.meeting.name}}` or `{{location.meeting.address}}` | The simulated location actually sent                  |
 
-Segments containing dots, spaces or other punctuation use a quoted JSON string in brackets, as in `{{flow["register.v2"].FORM_SCREEN.name}}`. Supply an optional literal fallback with `{{location.meeting.address ?? "Address unavailable"}}`. Missing or blank values use that fallback or empty text. Flow choices render their display labels. Multiple choices use comma-separated labels.
+Segments containing dots, spaces or other punctuation use a quoted JSON string in brackets, as in `{{flow["register.v2"].FORM_SCREEN.name}}`. Supply an optional literal fallback with `{{location.meeting.address ?? "Address unavailable"}}`. Missing or blank values use that fallback or empty text. In a flexible menu, choice variables are optional because the customer can send text. Use `chat.<step-id>.text` for either kind of response. Flow choices render their display labels. Multiple choices use comma-separated labels.
 
 Manual playback captures the answers actually sent. Automatic playback and editor previews use the configured examples. The project, drafts and links carry reference text and configuration. The running values stay in the browser session and clear on stop or restart. Earlier step references must resolve before playing or sharing. Existing numeric placeholders such as `{{1}}` remain literal. Browser API v4 reports the resolved message text in its history.
 

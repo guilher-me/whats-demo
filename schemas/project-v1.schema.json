@@ -263,7 +263,17 @@
         "interactive": {
           "type": "object",
           "required": ["kind"],
-          "properties": { "kind": { "enum": ["buttons", "list"] } }
+          "properties": {
+            "kind": { "enum": ["buttons", "list"] },
+            "allowFreeText": { "type": "boolean" },
+            "autoReplyId": { "type": "string" },
+            "autoReplyText": { "type": "string", "maxLength": 2000 }
+          },
+          "if": { "required": ["autoReplyText"] },
+          "then": {
+            "required": ["allowFreeText"],
+            "properties": { "allowFreeText": { "const": true }, "autoReplyId": { "const": "" } }
+          }
         },
         "label": { "type": "string" },
         "completion": { "type": "string" },

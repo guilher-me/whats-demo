@@ -140,7 +140,11 @@ export interface ListSection {
 interface InteractiveBase {
   header?: string;
   footer?: string;
+  /** Existing journeys omit this field and require an option. */
+  allowFreeText?: boolean;
   autoReplyId?: string;
+  /** When present, automatic playback types this message instead of choosing an option. */
+  autoReplyText?: string;
 }
 export interface ReplyButtonsMessage extends InteractiveBase {
   kind: 'buttons';

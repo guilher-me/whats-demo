@@ -6,6 +6,10 @@ The 0.2.0 entry documents the production baseline as of 2026-11-08. Earlier depl
 
 ## [Unreleased]
 
+### Added
+
+- Allow customers to choose a menu option or type a free-text reply in button and list messages, including animated automatic playback and response variables.
+
 ## [0.8.0] - 2026-11-09
 
 ### Added
