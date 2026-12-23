@@ -38,7 +38,11 @@ For text-based Business messages, choose one of these formats.
 | Buttons      | Quick replies, website links, phone calls, copy codes or WhatsApp calls. | Choose Interactive message or Template message; see [button rules](messages.md#button-types-and-contexts). |
 | Options list | Products or services grouped into sections.                              | Up to 10 options across the sections.                                                                      |
 
-Set optional headers, footers and automatic answers in the message's additional settings. In manual mode, choosing a quick reply or confirming a list records the customer's response and advances the journey. Action buttons show a simulation inside the phone; they do not open websites, call numbers or copy to the clipboard. Select **Continue demo** to confirm an action. Mixed templates still wait for a quick reply. Option drag handles let you change their order.
+Use **Allowed replies** to let customers choose a quick reply or list item, or send a message in the chat composer. New menus default to **Menu option or free text**. Previously saved menus use **Menu options only** until you change the setting. Each menu records one reply and advances the journey.
+
+Set optional headers and footers in the message's additional settings. Under **Reply in automatic mode**, choose the first option, a specific option or **Type free text** when free text is allowed. Enter the message to be typed in **Automatic reply text**. If this field is empty, manual playback remains available and automatic playback is disabled until a response is supplied.
+
+Action buttons show a simulation inside the phone; they do not open websites, call numbers or copy to the clipboard. Select **Continue demo** to confirm an action. Mixed templates wait for a quick reply or a permitted text response. Option drag handles let you change their order.
 
 Message bodies support `*bold*`, `_italic_` and `~strikethrough~`, including combinations such as `*_bold italic_*`. Formatting appears in previews, playback and recordings. Unmatched markers remain literal; message text is not rendered as HTML.
 
@@ -48,7 +52,7 @@ Select a step in the Editor to highlight its JSON block in Code. Click inside a 
 
 ## Reuse customer answers in messages
 
-Select **Insert variable** or type `{{` in a business message, a business image caption or a Flow invitation. Select an earlier chat response, option, Flow field or location detail to insert its path. Suggestions show the configured automatic value when one is available. For example, `Hi {{chat.ask_name.text}}!` uses the text sent in step `ask_name`. A fallback such as `{{chat.ask_name.text ?? "there"}}` supplies text when the value is missing. Editor previews use the configured automatic responses. A manual run uses the recipient's actual responses inside the demo.
+Select **Insert variable** or type `{{` in a business message, a business image caption or a Flow invitation. Select an earlier chat response, option, Flow field or location detail to insert its path. Suggestions show the configured automatic value when one is available. For example, `Hi {{chat.ask_name.text}}!` uses the text sent in step `ask_name`. For a menu, `{{chat.menu.text}}` returns the option title or the message typed by the customer. Use a fallback such as `{{choice.menu.id ?? "free text"}}` for an optional choice variable in a flexible menu. Editor previews use the configured automatic responses. A manual run uses the recipient's actual responses inside the demo.
 
 ## Add simulated attachments
 
